@@ -20,7 +20,15 @@ but it only hears your keys once `kitten.lua` is loaded.
 | Play music or a video | headphones on |
 | Nothing | blinks, flicks an ear, bats some yarn, falls asleep after a minute |
 
-`omarchy-shell kitten toggle` hides or shows it, `omarchy-shell kitten coat calico`
+The cat in the bar hides or shows it on a click, and changes its coat on a
+right-click.
+
+It starts with the desktop and comes back after sleep: it lives in the Omarchy
+shell, which Hyprland launches at login and relaunches if it crashes. No terminal
+has to stay open, but this folder has to stay where it is. A fullscreen window
+covers it, unless `overFullscreen` is on.
+
+`omarchy-shell kitten toggle` hides or shows it too, `omarchy-shell kitten coat calico`
 (or `next`) changes the coat: bind either to a key.
 
 ## What it can see

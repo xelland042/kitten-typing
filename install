@@ -32,9 +32,10 @@ mkdir -p "$plugins"
 unlink_all
 ln -sT "$here/plugin" "$plugins/$id-$version"
 omarchy-shell shell reloadPlugins
-# The scan runs in the background, and enabling a plugin it has not reached yet fails.
+# The scan runs in the background. Enabling a plugin it has not reached yet fails,
+# and enabling a version from before the bar icon leaves the icon out.
 for _ in {1..50}; do
-  omarchy-shell shell listPlugins | jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null && break
+  omarchy-shell shell listPlugins | jq -e --arg id "$id" 'any(.[]; .id == $id and (.kinds | index("bar-widget")))' >/dev/null && break
   sleep 0.1
 done
 omarchy plugin enable "$id"

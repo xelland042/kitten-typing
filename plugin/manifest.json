@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "id": "xelland.kitten",
   "name": "Typing kitten",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "xelland",
   "description": "A cat on your desktop that types when you type",
-  "kinds": ["service"],
-  "entryPoints": { "service": "Kitten.qml" }
+  "kinds": ["service", "bar-widget"],
+  "entryPoints": { "service": "Kitten.qml", "barWidget": "BarWidget.qml" },
+  "barWidget": { "displayName": "Typing kitten", "description": "Shows and hides the kitten", "category": "Fun", "allowMultiple": false, "defaultSection": "right" }
 }

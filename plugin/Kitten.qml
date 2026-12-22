@@ -23,15 +23,16 @@ Item {
     phones: Cat.HEADPHONES[config.headphones] || Cat.HEADPHONES.orange
   })
 
-  // Where the stage is, in the coordinates all screens share.
-  readonly property var home: Quickshell.screens.find(s => s.name === config.monitor) || Quickshell.screens[0]
+  // Where the stage is, in the coordinates all screens share. There can be no
+  // screen at all for a moment, while the machine sleeps or wakes.
+  readonly property var home: Quickshell.screens.find(s => s.name === config.monitor) || Quickshell.screens[0] || null
   readonly property real stageW: Cat.W * config.scale
   readonly property real stageH: Cat.H * config.scale
   property bool held: false
   property real heldX: 0
   property real heldY: 0
-  readonly property real stageX: held ? heldX : home.x + (home.width - stageW) * config.x
-  readonly property real stageY: held ? heldY : home.y + (home.height - stageH) * config.y
+  readonly property real stageX: held || !home ? heldX : home.x + (home.width - stageW) * config.x
+  readonly property real stageY: held || !home ? heldY : home.y + (home.height - stageH) * config.y
 
   signal repaint()
 
@@ -42,6 +43,9 @@ Item {
   onLookChanged: go()
   onPlayingChanged: { kit.playing = playing; go() }
   Component.onCompleted: { kit.playing = playing; go() }
+
+  function toggle() { shown = !shown; go() }
+  function nextCoat() { wear(Cat.nextCoat(config.coat)) }
 
   function wear(coat) {
     Cat.swap(kit, Cat.coat(config.coat), now())
@@ -135,7 +139,7 @@ Item {
 
   IpcHandler {
     target: "kitten"
-    function toggle(): void { root.shown = !root.shown; root.go() }
+    function toggle(): void { root.toggle() }
     function coat(name: string): string {
       if (name !== "next" && !Cat.COATS[name]) return "coats: next " + Cat.COAT_NAMES.join(" ")
       root.wear(name === "next" ? Cat.nextCoat(config.coat) : name)
@@ -271,7 +275,7 @@ Item {
           onExited: stroked = 0
           onReleased: root.drop()
           onCanceled: root.drop()
-          onClicked: mouse => { if (mouse.button === Qt.RightButton) root.wear(Cat.nextCoat(config.coat)) }
+          onClicked: mouse => { if (mouse.button === Qt.RightButton) root.nextCoat() }
           onWheel: wheel => { config.scale = root.clamp(config.scale + (wheel.angleDelta.y > 0 ? 0.05 : -0.05), 0.4, 2); file.writeAdapter() }
         }
       }
