@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "xelland.kitten",
+  "name": "Typing kitten",
+  "version": "0.1.0",
+  "author": "xelland",
+  "description": "A cat on your desktop that types when you type",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Kitten.qml" }
+}

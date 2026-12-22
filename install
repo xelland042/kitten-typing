@@ -1,0 +1,44 @@
+#!/bin/bash
+# ./install puts the kitten on the desktop, or updates it after a change.
+# ./install --remove takes it off.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+id=xelland.kitten
+plugins=$HOME/.config/omarchy/plugins
+conf=$HOME/.config/hypr/hyprland.lua
+mark="-- typing kitten"
+
+unlink_all() {
+  local link
+  for link in "$plugins/$id" "$plugins/$id"-*; do
+    if [[ -L $link ]]; then rm "$link"; fi
+  done
+}
+
+[[ -f $conf ]] || { echo "No $conf: this needs Omarchy with Hyprland's Lua config." >&2; exit 1; }
+
+if [[ ${1:-} == "--remove" ]]; then
+  omarchy plugin disable "$id" || true
+  unlink_all
+  sed -i --follow-symlinks "/$mark\$/d" "$conf"
+  echo "Removed. Your settings are still in ~/.config/kitten-typing.json"
+  exit 0
+fi
+
+# The shell caches a plugin's code by its path until it restarts, so new code gets a new path.
+version=$(cat "$here"/plugin/*.{js,json,qml} | sha1sum | cut -c1-8)
+mkdir -p "$plugins"
+unlink_all
+ln -sT "$here/plugin" "$plugins/$id-$version"
+omarchy-shell shell reloadPlugins
+# The scan runs in the background, and enabling a plugin it has not reached yet fails.
+for _ in {1..50}; do
+  omarchy-shell shell listPlugins | jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null && break
+  sleep 0.1
+done
+omarchy plugin enable "$id"
+# pcall: moving this folder must not break the Hyprland config.
+grep -q -- "$mark\$" "$conf" || printf '\npcall(dofile, "%s/kitten.lua") %s\n' "$here" "$mark" >>"$conf"
+hyprctl reload
+echo "Done. Type something."
