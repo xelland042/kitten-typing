@@ -23,17 +23,60 @@ Item {
     phones: Cat.HEADPHONES[config.headphones] || Cat.HEADPHONES.orange
   })
 
+  // Where the stage is, in the coordinates all screens share.
+  readonly property var home: Quickshell.screens.find(s => s.name === config.monitor) || Quickshell.screens[0]
+  readonly property real stageW: Cat.W * config.scale
+  readonly property real stageH: Cat.H * config.scale
+  property bool held: false
+  property real heldX: 0
+  property real heldY: 0
+  readonly property real stageX: held ? heldX : home.x + (home.width - stageW) * config.x
+  readonly property real stageY: held ? heldY : home.y + (home.height - stageH) * config.y
+
+  signal repaint()
+
   function now() { return Date.now() / 1000 }
   function go() { asleep = false; frames.running = shown }
   function sound(name) { if (sounds.item) sounds.item.play(name) }
 
-  onLookChanged: { desk.requestPaint(); go() }
+  onLookChanged: go()
   onPlayingChanged: { kit.playing = playing; go() }
   Component.onCompleted: { kit.playing = playing; go() }
 
   function wear(coat) {
     Cat.swap(kit, Cat.coat(config.coat), now())
     config.coat = coat
+    file.writeAdapter()
+    go()
+  }
+
+  function clamp(v, low, high) { return Math.max(low, Math.min(high, v)) }
+
+  function grab() {
+    heldX = stageX
+    heldY = stageY
+    held = true
+    Cat.grab(kit, now())
+    sound("boing")
+  }
+
+  function drag(dx, dy) {
+    var all = Quickshell.screens
+    heldX = clamp(heldX + dx, Math.min(...all.map(s => s.x)), Math.max(...all.map(s => s.x + s.width)) - stageW)
+    heldY = clamp(heldY + dy, Math.min(...all.map(s => s.y)), Math.max(...all.map(s => s.y + s.height)) - stageH)
+    Cat.drag(kit, dx, dy, now())
+  }
+
+  // It settles wholly on whichever screen has the middle of it.
+  function drop() {
+    if (!held) return
+    var x = heldX + stageW / 2, y = heldY + stageH / 2
+    var target = Quickshell.screens.find(s => x >= s.x && x < s.x + s.width && y >= s.y && y < s.y + s.height) || home
+    config.monitor = target.name
+    config.x = clamp((heldX - target.x) / (target.width - stageW), 0, 1)
+    config.y = clamp((heldY - target.y) / (target.height - stageH), 0, 1)
+    held = false
+    Cat.drop(kit, now())
     file.writeAdapter()
     go()
   }
@@ -66,7 +109,6 @@ Item {
       property bool catSounds: false
       property real volume: 0.4
       onCoatChanged: root.go()
-      onLettersChanged: desk.requestPaint()
     }
   }
 
@@ -115,122 +157,122 @@ Item {
   FrameAnimation {
     id: frames
     onTriggered: {
-      var head = { x: window.screen.x + stage.x + Cat.W * 0.49 * config.scale, y: window.screen.y + stage.y + Cat.H * 0.36 * config.scale }
+      var head = { x: root.stageX + Cat.W * 0.49 * config.scale, y: root.stageY + Cat.H * 0.36 * config.scale }
       if (!Cat.tick(root.kit, root.now(), head)) stop()
-      desk.x = root.kit.x.deskx * config.scale
-      desk.y = root.kit.x.desky * config.scale
-      cat.requestPaint()
+      root.repaint()
     }
   }
 
-  PanelWindow {
-    id: window
-    visible: root.shown
-    screen: Quickshell.screens.find(s => s.name === config.monitor) || Quickshell.screens[0]
-    // shortcut: covers the screen so dragging cannot jitter, which redraws all
-    // of it per frame; shrink it to the stage if that ever shows up in power use.
-    anchors { top: true; bottom: true; left: true; right: true }
-    exclusionMode: ExclusionMode.Ignore
-    color: "transparent"
-    WlrLayershell.layer: config.overFullscreen ? WlrLayer.Overlay : WlrLayer.Top
-    WlrLayershell.namespace: "kitten"
-    // Only the cat and its desk take the pointer; everything around them clicks
-    // through. Spelled out because Region { item } misses its parent moving.
-    mask: Region {
-      x: stage.x + 108 * config.scale
-      y: stage.y + 74 * config.scale
-      width: 144 * config.scale
-      height: 312 * config.scale
-      Region {
-        x: stage.x + 18 * config.scale
-        y: stage.y + 380 * config.scale
-        width: 330 * config.scale
-        height: 70 * config.scale
-      }
-    }
+  // One window per screen, but only the screen the cat is on has it mapped,
+  // except while it is carried: then each shows the part of it that is there.
+  Variants {
+    model: Quickshell.screens
 
-    Item {
-      id: stage
-      property bool held: false
-      property real heldX: 0
-      property real heldY: 0
-      width: Cat.W * config.scale
-      height: Cat.H * config.scale
-      x: held ? heldX : (window.width - width) * config.x
-      y: held ? heldY : (window.height - height) * config.y
-      opacity: config.opacity
-
-      Canvas {
-        id: desk
-        width: parent.width
-        height: parent.height
-        onWidthChanged: requestPaint()
-        onPaint: {
-          var c = getContext("2d")
-          c.save(); c.scale(config.scale, config.scale)
-          Cat.drawDesk(c, root.look.caps, config.letters)
-          c.restore()
+    PanelWindow {
+      id: window
+      required property var modelData
+      screen: modelData
+      visible: root.shown && (root.held || modelData === root.home)
+      // shortcut: covers the screen so dragging cannot jitter, which redraws all
+      // of it per frame; shrink it to the stage if that ever shows up in power use.
+      anchors { top: true; bottom: true; left: true; right: true }
+      exclusionMode: ExclusionMode.Ignore
+      color: "transparent"
+      WlrLayershell.layer: config.overFullscreen ? WlrLayer.Overlay : WlrLayer.Top
+      WlrLayershell.namespace: "kitten"
+      // Only the cat and its desk take the pointer; everything around them clicks
+      // through. Spelled out because Region { item } misses its parent moving.
+      mask: Region {
+        x: stage.x + 108 * config.scale
+        y: stage.y + 74 * config.scale
+        width: 144 * config.scale
+        height: 312 * config.scale
+        Region {
+          x: stage.x + 18 * config.scale
+          y: stage.y + 380 * config.scale
+          width: 330 * config.scale
+          height: 70 * config.scale
         }
       }
 
-      Canvas {
-        id: cat
-        width: parent.width
-        height: parent.height
-        onWidthChanged: requestPaint()
-        onPaint: {
-          var c = getContext("2d")
-          c.save(); c.scale(config.scale, config.scale)
-          Cat.draw(c, root.kit, Cat.coat(config.coat), root.look)
-          c.restore()
-        }
-      }
+      Item {
+        id: stage
+        width: root.stageW
+        height: root.stageH
+        x: root.stageX - window.modelData.x
+        y: root.stageY - window.modelData.y
+        opacity: config.opacity
 
-      MouseArea {
-        anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-
-        property point from
-        property point last
-        property real stroked: 0
-
-        onPressed: mouse => { from = last = mapToItem(window.contentItem, mouse.x, mouse.y); stroked = 0 }
-        onPositionChanged: mouse => {
-          var at = mapToItem(window.contentItem, mouse.x, mouse.y), dx = at.x - last.x, dy = at.y - last.y
-          last = at
-          if (pressedButtons & Qt.LeftButton) {
-            if (!stage.held && Math.hypot(at.x - from.x, at.y - from.y) > 6) {
-              stage.heldX = stage.x; stage.heldY = stage.y; stage.held = true
-              Cat.grab(root.kit, root.now()); root.sound("boing")
-            }
-            if (!stage.held) return
-            stage.heldX = Math.max(0, Math.min(window.width - stage.width, stage.heldX + dx))
-            stage.heldY = Math.max(0, Math.min(window.height - stage.height, stage.heldY + dy))
-            Cat.drag(root.kit, dx, dy, root.now())
-          } else if (mouse.y < Cat.H * 0.45 * config.scale) {
-            // A pointer passing over is not a stroke.
-            stroked += Math.min(20, Math.hypot(dx, dy))
-            if (stroked < 90) return
-            if (root.now() - root.kit.pet > 1) root.sound("purr")
-            Cat.pet(root.kit, root.now())
+        Connections {
+          target: root
+          function onRepaint() {
+            if (!window.visible) return
+            desk.x = root.kit.x.deskx * config.scale
+            desk.y = root.kit.x.desky * config.scale
+            cat.requestPaint()
           }
-          root.go()
+          function onLookChanged() { desk.requestPaint() }
         }
-        onExited: stroked = 0
-        onReleased: letGo()
-        onCanceled: letGo()
-        onClicked: mouse => { if (mouse.button === Qt.RightButton) root.wear(Cat.nextCoat(config.coat)) }
-        onWheel: wheel => { config.scale = Math.max(0.4, Math.min(2, config.scale + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))); file.writeAdapter() }
 
-        function letGo() {
-          if (!stage.held) return
-          config.x = stage.heldX / (window.width - stage.width)
-          config.y = stage.heldY / (window.height - stage.height)
-          stage.held = false
-          Cat.drop(root.kit, root.now())
-          file.writeAdapter()
-          root.go()
+        Canvas {
+          id: desk
+          readonly property bool letters: config.letters
+          width: parent.width
+          height: parent.height
+          onWidthChanged: requestPaint()
+          onLettersChanged: requestPaint()
+          onPaint: {
+            var c = getContext("2d")
+            c.save(); c.scale(config.scale, config.scale)
+            Cat.drawDesk(c, root.look.caps, letters)
+            c.restore()
+          }
+        }
+
+        Canvas {
+          id: cat
+          width: parent.width
+          height: parent.height
+          onWidthChanged: requestPaint()
+          onPaint: {
+            var c = getContext("2d")
+            c.save(); c.scale(config.scale, config.scale)
+            Cat.draw(c, root.kit, Cat.coat(config.coat), root.look)
+            c.restore()
+          }
+        }
+
+        MouseArea {
+          anchors.fill: parent
+          hoverEnabled: true
+          acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+          property point from
+          property point last
+          property real stroked: 0
+
+          onPressed: mouse => { from = last = mapToItem(window.contentItem, mouse.x, mouse.y); stroked = 0 }
+          onPositionChanged: mouse => {
+            var at = mapToItem(window.contentItem, mouse.x, mouse.y), dx = at.x - last.x, dy = at.y - last.y
+            last = at
+            if (pressedButtons & Qt.LeftButton) {
+              if (!root.held && Math.hypot(at.x - from.x, at.y - from.y) > 6) root.grab()
+              if (!root.held) return
+              root.drag(dx, dy)
+            } else if (mouse.y < Cat.H * 0.45 * config.scale) {
+              // A pointer passing over is not a stroke.
+              stroked += Math.min(20, Math.hypot(dx, dy))
+              if (stroked < 90) return
+              if (root.now() - root.kit.pet > 1) root.sound("purr")
+              Cat.pet(root.kit, root.now())
+            }
+            root.go()
+          }
+          onExited: stroked = 0
+          onReleased: root.drop()
+          onCanceled: root.drop()
+          onClicked: mouse => { if (mouse.button === Qt.RightButton) root.wear(Cat.nextCoat(config.coat)) }
+          onWheel: wheel => { config.scale = root.clamp(config.scale + (wheel.angleDelta.y > 0 ? 0.05 : -0.05), 0.4, 2); file.writeAdapter() }
         }
       }
     }

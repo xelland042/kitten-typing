@@ -14,7 +14,7 @@ but it only hears your keys once `kitten.lua` is loaded.
 |---|---|
 | Type, move or click the mouse | types along, reaches for its mouse |
 | Stroke its head | shuts its eyes and purrs, then kneads |
-| Drag it, by the cat or its desk | dangles, and stays where you drop it |
+| Drag it, by the cat or its desk | dangles, and stays where you drop it, on any screen |
 | Right-click it | the next coat walks in and shoves it off |
 | Scroll on it | bigger, smaller |
 | Play music or a video | headphones on |
@@ -41,7 +41,7 @@ any other typing to it.
 |---|---|
 | `coat` | `black tuxedo orange grey brown cream white oddeye silver blue chocolate lilac siamese calico tortie cow`, or your own: `{"fur": "#ffd9e6", "tail": "#b48cff", "eye": "#4a9ff5", "eye2": "#e3b93c"}` (also `line ear ears paws bib mask stripes`) |
 | `scale`, `opacity` | numbers, 1 is full |
-| `x`, `y`, `monitor` | 0 to 1 across the screen, and an output such as `"DP-1"` |
+| `x`, `y`, `monitor` | where it sits: 0 to 1 across the output it is on, such as `"DP-1"`. Dragging sets them; unplug that output and it moves to the first one |
 | `overFullscreen` | stay on top of fullscreen games |
 | `outline`, `highlight`, `letters` | white outline, glowing keys, letters on the keycaps |
 | `keycaps` | `cream mint retro pink night lavender` |
