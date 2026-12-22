@@ -63,6 +63,6 @@ watch = hl.timer(function()
   watch:set_timeout(moved and 50 or 200)
 end, { timeout = 200, type = "repeat" })
 
-for _, button in ipairs({ "mouse:272", "mouse:273" }) do
-  hl.bind(button, function() tell("click") end, { non_consuming = true })
+for button, side in pairs({ ["mouse:272"] = "L", ["mouse:273"] = "R" }) do
+  hl.bind(button, function() tell("click:" .. side) end, { non_consuming = true })
 end

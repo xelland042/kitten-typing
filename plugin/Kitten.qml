@@ -17,9 +17,11 @@ Item {
   property bool asleep: false
   readonly property var kit: Cat.create(now())
   readonly property bool playing: Mpris.players.values.some(player => player.isPlaying)
+  readonly property bool festive: Cat.festiveNow(config.festive, clock.date)
+  readonly property alias coat: config.coat
   readonly property var look: ({
-    highlight: config.highlight, outline: config.outline, mouse: config.mouseColor,
-    caps: Cat.KEYCAPS[config.keycaps] || Cat.KEYCAPS.cream,
+    highlight: config.highlight, outline: config.outline, festive: festive, mouse: config.mouseColor,
+    caps: Cat.KEYCAPS[festive ? "festive" : config.keycaps] || Cat.KEYCAPS.cream,
     phones: Cat.HEADPHONES[config.headphones] || Cat.HEADPHONES.orange
   })
 
@@ -45,9 +47,10 @@ Item {
   Component.onCompleted: { kit.playing = playing; go() }
 
   function toggle() { shown = !shown; go() }
-  function nextCoat() { wear(Cat.nextCoat(config.coat)) }
 
   function wear(coat) {
+    shown = true
+    if (coat === config.coat) return go()
     Cat.swap(kit, Cat.coat(config.coat), now())
     config.coat = coat
     file.writeAdapter()
@@ -85,6 +88,8 @@ Item {
     go()
   }
 
+  SystemClock { id: clock; precision: SystemClock.Hours }
+
   FileView {
     id: file
     path: Quickshell.env("HOME") + "/.config/kitten-typing.json"
@@ -108,6 +113,7 @@ Item {
       property string keycaps: "cream"
       property string mouseColor: "#fbfaf1"
       property string headphones: "orange"
+      property string festive: "auto"
       property string keySound: "none"
       property string mouseSound: "none"
       property bool catSounds: false
@@ -131,7 +137,7 @@ Item {
       var what = event.data.split(":"), at = root.now()
       if (what[1] === "key") { Cat.key(root.kit, what[2], at); root.sound("key") }
       else if (what[1] === "shut") Cat.shut(root.kit, at)
-      else if (what[1] === "click") { Cat.click(root.kit, at); root.sound("mouse") }
+      else if (what[1] === "click") { Cat.click(root.kit, what[2], at); root.sound("mouse") }
       else if (what[1] === "move") { var p = what[2].split(","); Cat.move(root.kit, Number(p[0]), Number(p[1]), at) }
       root.go()
     }
@@ -275,8 +281,38 @@ Item {
           onExited: stroked = 0
           onReleased: root.drop()
           onCanceled: root.drop()
-          onClicked: mouse => { if (mouse.button === Qt.RightButton) root.nextCoat() }
+          onClicked: mouse => { if (mouse.button === Qt.RightButton) coats.visible = true }
           onWheel: wheel => { config.scale = root.clamp(config.scale + (wheel.angleDelta.y > 0 ? 0.05 : -0.05), 0.4, 2); file.writeAdapter() }
+        }
+      }
+
+      PopupWindow {
+        id: coats
+        grabFocus: true
+        color: "transparent"
+        implicitWidth: panel.width
+        implicitHeight: panel.height
+        anchor {
+          window: window
+          rect { x: stage.x; y: stage.y; width: stage.width; height: stage.height }
+          edges: Edges.Top
+          gravity: Edges.Top
+          adjustment: PopupAdjustment.All
+        }
+
+        Rectangle {
+          id: panel
+          width: choices.width + 20
+          height: choices.height + 20
+          radius: 10
+          color: "#2b303b"
+
+          Coats {
+            id: choices
+            anchors.centerIn: parent
+            current: config.coat
+            onPicked: coat => { coats.visible = false; root.wear(coat) }
+          }
         }
       }
     }

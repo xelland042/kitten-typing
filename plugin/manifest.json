@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "xelland.kitten",
   "name": "Typing kitten",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "xelland",
   "description": "A cat on your desktop that types when you type",
   "kinds": ["service", "bar-widget"],

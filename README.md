@@ -19,12 +19,12 @@ but it only hears your keys once `kitten.lua` is loaded.
 | Type, move or click the mouse | types along, reaches for its mouse |
 | Stroke its head | shuts its eyes and purrs, then kneads |
 | Drag it, by the cat or its desk | dangles, and stays where you drop it, on any screen |
-| Right-click it | the next coat walks in and shoves it off |
+| Right-click it, and pick a coat | that cat walks in and shoves it off |
 | Scroll on it | bigger, smaller |
 | Play music or a video | headphones on |
 | Nothing | blinks, flicks an ear, bats some yarn, falls asleep after a minute |
 
-The cat in the bar hides or shows it on a click, and changes its coat on a
+The cat in the bar hides or shows it on a click, and offers the coats on a
 right-click.
 
 It starts with the desktop and comes back after sleep: it lives in the Omarchy
@@ -58,6 +58,7 @@ any other typing to it.
 | `outline`, `highlight`, `letters` | white outline, glowing keys, letters on the keycaps |
 | `keycaps` | `cream mint retro pink night lavender` |
 | `mouseColor` | any colour |
+| `festive` | hat, scarf, lights and snow: `auto` (December to New Year's Day), `on`, `off` |
 | `headphones` | `orange black cream bear pink` |
 | `keySound`, `mouseSound` | `none classic clicky wood bubble paw xylo bell` |
 | `catSounds`, `volume` | purr and boing, and how loud |

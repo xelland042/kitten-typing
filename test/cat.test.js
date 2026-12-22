@@ -58,15 +58,31 @@ test("coats: every name comes round, and your own colours work", () => {
   assert.ok(Cat.coat("no such coat").fur);
 });
 
+test("festive in December and on New Year's Day only", () => {
+  const on = (m, d) => Cat.festiveNow("auto", new Date(2026, m - 1, d));
+  assert.deepEqual([on(11, 30), on(12, 1), on(12, 31), on(1, 1), on(1, 2)], [false, true, true, true, false]);
+  assert.equal(Cat.festiveNow("off", new Date(2026, 11, 25)), false);
+});
+
+test("each mouse button lights its own side, the way kitten.lua names them", () => {
+  const lua = fs.readFileSync(path.join(__dirname, "../kitten.lua"), "utf8"), lit = {};
+  for (const [, code, side] of lua.matchAll(/\["mouse:(\d+)"\] = "(\w)"/g)) {
+    const s = Cat.create(0), c = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === "fillRect" ? x => { lit[code] = x; } : () => {}, set: (t, k, v) => (t[k] = v, true) });
+    Cat.click(s, side, 1);
+    Cat.draw(c, s, Cat.COATS.black, { mouse: "#fff", caps: Cat.KEYCAPS.cream, phones: Cat.HEADPHONES.orange });
+  }
+  assert.ok(lit[273] < lit[272], "right is on our left: the cat faces us");
+});
+
 test("every coat draws in every pose without unbalancing the canvas", () => {
   let depth = 0;
   const c = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => { a.forEach(v => typeof v === "number" && assert.ok(Number.isFinite(v), k)); if (k === "save") depth++; if (k === "restore") depth--; }, set: (t, k, v) => (t[k] = v, true) });
   const poses = {
-    sit() {}, type(s, t) { Cat.key(s, "L", t); }, mouse(s, t) { Cat.move(s, t * 99, t, t); Cat.click(s, t); }, pet: Cat.pet, held: Cat.grab,
+    sit() {}, type(s, t) { Cat.key(s, "L", t); }, mouse(s, t) { Cat.move(s, t * 99, t, t); Cat.click(s, "L", t); }, pet: Cat.pet, held: Cat.grab,
     shut: Cat.shut, yarn(s, t) { s.yarn = t; }, sleep(s) { s.active = -99; s.asleep = true; }, music(s) { s.playing = true; }, swap(s, t) { Cat.swap(s, Cat.coat("cow"), t); }
   };
-  for (const name of [...Cat.COAT_NAMES, { fur: "#ffd9e6" }]) for (const pose in poses) for (const outline of [true, false]) {
-    const s = Cat.create(0), opt = { highlight: true, outline, mouse: "#fff", caps: Cat.KEYCAPS.cream, phones: Cat.HEADPHONES.orange };
+  for (const name of [...Cat.COAT_NAMES, { fur: "#ffd9e6" }]) for (const pose in poses) for (const festive of [true, false]) {
+    const s = Cat.create(0), opt = { highlight: true, outline: festive, festive, mouse: "#fff", caps: Cat.KEYCAPS.cream, phones: Cat.HEADPHONES.orange };
     let done = false;
     run(s, 0, 1, t => { if (!done && t > 0.3) { done = true; poses[pose](s, t); } });
     Cat.draw(c, s, Cat.coat(name), opt); Cat.drawDesk(c, opt.caps, true);

@@ -104,13 +104,19 @@ var KEYCAPS = {
   retro: { base: "#3b3835", key: "#ece7d6", mod: "#a39e94", accent: "#d9573b", ink: "#3b3835" },
   pink: { base: "#7c2549", key: "#ffe6ee", mod: "#ff9dbd", accent: "#ff4f8a", ink: "#7c2549" },
   night: { base: "#0f1220", key: "#2b3150", mod: "#1f2440", accent: "#7c8cff", ink: "#c9d0ff" },
-  lavender: { base: "#443a66", key: "#f4f0ff", mod: "#cfc2f2", accent: "#8f74dd", ink: "#443a66" }
+  lavender: { base: "#443a66", key: "#f4f0ff", mod: "#cfc2f2", accent: "#8f74dd", ink: "#443a66" },
+  festive: { base: "#1d5a37", key: "#fbf6ec", mod: "#e8c9c5", accent: "#d8372f", ink: "#1d5a37" }
 };
 
 var HEADPHONES = {
   black: ["#23242b", "#2f313a", "#4b3df0"], orange: ["#b9b6c8", "#f08a34", "#dfe4ea"],
   cream: ["#e4d3bd", "#e0bd62", "#f7ecd4"], bear: ["#fbe9d7", "#b9742f", "#fbe9d7"], pink: ["#ffd3e0", "#ff8fb3", "#fff0f5"]
 };
+
+function festiveNow(setting, date) {
+  if (setting === "on" || setting === "off") return setting === "on";
+  return date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() === 1);
+}
 
 // ---------------------------------------------------------------- movement
 
@@ -126,12 +132,13 @@ var SPRINGS = {
 
 function create(now) {
   var s = {
-    now: now, last: now, active: now, key: -99, keyHand: "R", mouse: -99, click: -99, pet: -99, petStart: -99, knead: -99,
+    now: now, last: now, active: now, key: -99, keyHand: "R", mouse: -99, click: -99, clickSide: "L", pet: -99, petStart: -99, knead: -99,
     shut: -99, yarn: -99, swap: -99, oldCoat: null, held: false, blink: -99, asleep: false, playing: false,
     paws: { L: { until: -99, x: 0, y: 0 }, R: { until: -99, x: 0, y: 0 } }, glow: { L: null, R: null },
-    cursor: null, x: {}, v: {}, to: {}
+    cursor: null, taps: 0, x: {}, v: {}, to: {}, flakes: []
   };
   for (var n in SPRINGS) { s.x[n] = s.to[n] = SPRINGS[n][0]; s.v[n] = 0; }
+  for (var i = 0; i < 22; i++) s.flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 1.2 + Math.random() * 2.6, v: 24 + Math.random() * 40 });
   return s;
 }
 
@@ -146,6 +153,7 @@ function key(s, what, now) {
   var k = resolveKey(what), hand = k.code === 65 ? (s.keyHand === "L" ? "R" : "L") : k.hand;
   s.key = now;
   s.keyHand = hand;
+  s.taps++;
   s.paws[hand] = { until: now + 0.085, x: k.x, y: k.y - 7 };
   s.glow[hand] = { quad: k.quad, at: now };
 }
@@ -162,7 +170,7 @@ function move(s, x, y, now) {
   s.cursor = { x: x, y: y };
 }
 
-function click(s, now) { wake(s, now); s.click = now; s.mouse = now; }
+function click(s, side, now) { wake(s, now); s.click = now; s.clickSide = side; s.mouse = now; }
 
 function pet(s, now) {
   if (now - s.pet > PETTING) s.petStart = now;
@@ -281,6 +289,7 @@ function tick(s, now, home) {
     if (Math.abs(s.v[n]) + Math.abs(s.to[n] - s.x[n]) > 0.02) busy = true;
     else { s.x[n] = s.to[n]; s.v[n] = 0; }
   }
+  s.flakes.forEach(function (f) { f.y += f.v * dt; f.x += Math.sin(now + f.r * 9) * 8 * dt; if (f.y > H) { f.y = 0; f.x = Math.random() * W; } });
   return !!busy;
 }
 
@@ -375,6 +384,27 @@ function drawArm(c, sx, sy, px, py, k) {
   armPath(c, sx, sy, px, py); c.strokeStyle = k.line; c.lineWidth = 1.7; c.lineCap = "round"; c.stroke();
 }
 
+function drawHat(c) {
+  c.save(); c.translate(24, -46); c.rotate(0.36);
+  c.beginPath(); c.moveTo(-36, -4); c.bezierCurveTo(-26, -44, 4, -64, 44, -50); c.bezierCurveTo(26, -42, 30, -24, 35, -4); c.closePath();
+  c.fillStyle = "#d8413a"; c.fill();
+  c.beginPath(); c.moveTo(18, -34); c.quadraticCurveTo(24, -46, 40, -49); c.strokeStyle = "#b32e29"; c.lineWidth = 2; c.stroke();
+  box(c, -44, -9, 87, 18, 9, "#fdfbf4"); blob(c, 47, -49, 11, 11, "#fdfbf4"); c.restore();
+}
+
+function drawScarf(c, x, y) {
+  c.save(); c.translate(x, y + 46);
+  c.save(); c.translate(-38, 8); c.rotate(0.12); box(c, -11, 0, 24, 56, 4, "#c93a33");
+  c.fillStyle = "#fbe9df"; c.fillRect(-11, 34, 24, 4); c.fillRect(-11, 42, 24, 4);
+  c.strokeStyle = "#c93a33"; c.lineWidth = 2; for (var i = -8; i < 13; i += 5) { c.beginPath(); c.moveTo(i, 55); c.lineTo(i, 62); c.stroke(); }
+  c.restore();
+  c.beginPath(); c.moveTo(-55, -12); c.quadraticCurveTo(0, 12, 55, -12); c.quadraticCurveTo(62, 2, 54, 10); c.quadraticCurveTo(0, 32, -54, 10); c.quadraticCurveTo(-62, 2, -55, -12); c.closePath();
+  c.fillStyle = "#d8413a"; c.fill();
+  c.strokeStyle = "rgba(120,20,20,0.35)"; c.lineWidth = 1.6;
+  [-34, -12, 12, 34].forEach(function (u) { c.beginPath(); c.moveTo(u, -2 - Math.abs(u) * 0.1); c.lineTo(u + 4, 16 - Math.abs(u) * 0.12); c.stroke(); });
+  c.restore();
+}
+
 function drawCat(c, s, k, opt, dx) {
   var x = s.x.hx, y = s.x.hy, held = s.x.lift / 34, i;
   var sx = x * 0.45 + 99, sy = B - 104 + (y - 160) * 0.3, drop = s.x.lift * (1 - held);
@@ -393,6 +423,10 @@ function drawCat(c, s, k, opt, dx) {
     tailPath(c, s); c.lineWidth = 23; c.stroke();
   }
   tailPath(c, s); c.strokeStyle = k.tail || k.fur; c.lineWidth = 19; c.lineCap = "round"; c.lineJoin = "round"; c.stroke();
+  if (opt.festive) {
+    var ty = B - 72 - s.x.tail * 8, tx = 291;
+    if (s.x.curl < 0.3) { c.beginPath(); c.moveTo(tx - 10, ty + 3); c.lineTo(tx + 10, ty - 3); c.strokeStyle = "#d8413a"; c.lineWidth = 5; c.stroke(); blob(c, tx + 3, ty + 9, 6.5, 6.5, "#efbf3f"); blob(c, tx + 3, ty + 11, 1.6, 2.2, "#7a5512"); }
+  }
   [134, 226].forEach(function (fx) { oval(c, fx, B - 8 + held * 9, 17, 13); c.fillStyle = k.paws || k.fur; c.fill(); c.strokeStyle = k.line; c.lineWidth = 1.7; c.stroke(); });
   bodyPath(c, x, y); c.fillStyle = k.fur; c.fill();
 
@@ -428,7 +462,9 @@ function drawCat(c, s, k, opt, dx) {
     [-1, 1].forEach(function (d) { box(c, d * 68 - 9, -22, 18, 46, 8, p[1]); box(c, d * 79 - 4, -16, 8, 34, 4, p[2]); });
     c.restore();
   }
+  if (opt.festive) drawHat(c);
   c.restore();
+  if (opt.festive) drawScarf(c, x, y);
 
   drawArm(c, sx + 27, sy, s.x.lx, s.x.ly + drop, k);
   drawArm(c, sx - 27, sy, s.x.rx, s.x.ry + drop, k);
@@ -452,8 +488,15 @@ function draw(c, s, k, opt) {
   c.globalAlpha = 1;
   var mx = MOUSE.x + s.x.mx, my = MOUSE.y + s.x.my;
   blob(c, mx, my + 2, 21, 18, "rgba(0,0,0,0.25)", -0.35); blob(c, mx, my, 20.5, 17.5, opt.mouse, -0.35);
-  if (now - s.click < 0.18) { c.save(); oval(c, mx, my, 20.5, 17.5, -0.35); c.clip(); c.fillStyle = opt.caps.accent; c.fillRect(mx, my, 24, 24); c.restore(); }
+  // Its buttons face us, like the keyboard: the left one is on our right.
+  if (now - s.click < 0.18) { c.save(); oval(c, mx, my, 20.5, 17.5, -0.35); c.clip(); c.fillStyle = opt.caps.accent; c.fillRect(s.clickSide === "R" ? mx - 24 : mx, my, 24, 24); c.restore(); }
   c.beginPath(); c.moveTo(mx - 2, my + 6); c.lineTo(mx + 1, my - 3); c.strokeStyle = opt.caps.accent; c.lineWidth = 3; c.lineCap = "round"; c.stroke();
+  if (opt.festive) {
+    var lights = ["#e2443c", "#efbf3f", "#3fa35c", "#4b84e0", "#e583a6"];
+    c.beginPath(); c.moveTo(72, B + 58); for (var j = 0; j < 12; j++) c.quadraticCurveTo(83 + j * 23, B + 66, 94 + j * 23, B + 58); c.strokeStyle = "#123d24"; c.lineWidth = 1.6; c.stroke();
+    for (j = 0; j < 12; j++) { c.globalAlpha = (j + s.taps) % 3 ? 1 : 0.45; blob(c, 83 + j * 23, B + 64, 4.6, 5.8, lights[j % 5]); }
+    c.globalAlpha = 1;
+  }
   c.restore();
 
   var t = (now - s.swap) / SWAP;
@@ -472,11 +515,12 @@ function draw(c, s, k, opt) {
     c.globalAlpha = 1 - u; heart(c, s.x.hx + 62 + n * 11, s.x.hy - 20 - u * 60, 6); c.globalAlpha = 1;
   }
   if (s.asleep) { c.fillStyle = "#cfd8ff"; [[250, 128, 15], [264, 108, 20], [282, 82, 26]].forEach(function (z) { c.font = "bold " + z[2] + "px sans-serif"; c.fillText("z", z[0], z[1]); }); }
+  if (opt.festive) s.flakes.forEach(function (f) { c.globalAlpha = 0.85 * Math.min(1, f.y / 60, (H - f.y) / 60); blob(c, f.x, f.y, f.r, f.r, "#ffffff"); });
   c.globalAlpha = 1;
 }
 
 if (typeof module !== "undefined") module.exports = {
   W: W, H: H, B: B, KEYS: KEYS, HANDS: HANDS, COATS: COATS, COAT_NAMES: COAT_NAMES, KEYCAPS: KEYCAPS, HEADPHONES: HEADPHONES, SLEEP: SLEEP,
-  resolveKey: resolveKey, coat: coat, nextCoat: nextCoat, create: create, key: key, shut: shut, move: move, click: click,
+  resolveKey: resolveKey, coat: coat, nextCoat: nextCoat, festiveNow: festiveNow, create: create, key: key, shut: shut, move: move, click: click,
   pet: pet, grab: grab, drag: drag, drop: drop, swap: swap, fidget: fidget, tick: tick, draw: draw, drawDesk: drawDesk
 };
