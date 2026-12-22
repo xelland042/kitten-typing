@@ -3,7 +3,7 @@
 A cat that sits on your desktop and types when you type. For Omarchy (Hyprland
 with the Lua config, and the Omarchy shell). No dependencies to install.
 
-![The kitten sitting, typing, using its mouse, asleep, being petted, carried, playing with yarn, wearing headphones and changing coats](docs/kitten.png)
+![A menu of sixteen coats above the kitten in its Santa hat and scarf, and the kitten sitting, typing, clicking either mouse button, asleep, being petted, carried, playing with yarn, wearing headphones and changing coats](docs/kitten.png)
 
     git clone https://github.com/xelland042/kitten-typing
     cd kitten-typing

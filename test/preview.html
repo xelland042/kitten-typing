@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>kitten poses</title>
-<style>body{margin:0;background:#4a2a26;color:#fff;font:14px sans-serif;display:grid;grid-template-columns:repeat(6,300px)}div{position:relative;height:385px}canvas{position:absolute;left:0;top:0;width:300px}span{position:absolute;left:8px;top:4px}</style>
+<style>body{margin:0;background:#4a2a26;color:#fff;font:14px sans-serif;display:grid;grid-template-columns:repeat(auto-fill,300px)}div{position:relative;height:385px}canvas{position:absolute;left:0;top:0;width:300px}span{position:absolute;left:8px;top:4px}</style>
 <script src="../plugin/cat.js"></script>
 <script>
 // Every pose and coat on one page, drawn by the code the desktop uses.
@@ -27,8 +27,8 @@ window.onload = function () {
   cell("yarn", "black", {}, at(0, (s, t) => { s.yarn = t; }), 1.35);
   cell("headphones", "black", {}, s => { s.playing = true; }, 1.5);
   cell("outline, mint", "black", { outline: true, caps: KEYCAPS.mint }, none, 1);
-  cell("swap", "tuxedo", {}, at(.1, (s, t) => swap(s, coat("calico"), t)), 1.0);
   cell("festive", "tuxedo", { festive: true, caps: KEYCAPS.festive }, at(.8, (s, t) => key(s, "S", t)), .87);
   cell("kneading", "grey", {}, (s, t) => { if (t < 1) pet(s, t); }, 2.3);
+  cell("swap", "tuxedo", {}, at(.1, (s, t) => swap(s, coat("calico"), t)), 1.0);
 };
 </script>
